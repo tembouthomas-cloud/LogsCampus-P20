@@ -1,0 +1,102 @@
+version: '3.8'
+
+networks:
+  logscampus-net:
+    driver: bridge
+
+services:
+  # ============================================================================
+  # 1. FILE D'ATTENTE REDIS STREAMS & STRUCTURES EN MÉMOIRE (ZSET, SET)
+  # ============================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: logscampus-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - logscampus-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ============================================================================
+  # 2. CLUSTER APACHE CASSANDRA 4.1
+  # ============================================================================
+
+  # Nœud 1 (Nœud d'amorce / Seed Node)
+  cassandra-1:
+    image: cassandra:4.1
+    container_name: logscampus-cassandra-1
+    ports:
+      - "9042:9042" # Port CQL natif
+    environment:
+      - CASSANDRA_CLUSTER_NAME=LogsCampusCluster
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_RACK=rack1
+      - CASSANDRA_ENDPOINT_SNITCH=GossipingPropertyFileSnitch
+      # Limitation mémoire JVM pour tourner confortablement en local
+      - MAX_HEAP_SIZE=768M
+      - HEAP_NEWSIZE=192M
+    volumes:
+      - cassandra1-data:/var/lib/cassandra
+      - ./schema.cql:/docker-entrypoint-initdb.d/schema.cql
+    networks:
+      - logscampus-net
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # Nœud 2 (Profil 'cluster' pour l'expérience PACELC à 3 nœuds)
+  cassandra-2:
+    image: cassandra:4.1
+    container_name: logscampus-cassandra-2
+    profiles: ["cluster"]
+    environment:
+      - CASSANDRA_CLUSTER_NAME=LogsCampusCluster
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_RACK=rack1
+      - CASSANDRA_SEEDS=cassandra-1
+      - CASSANDRA_ENDPOINT_SNITCH=GossipingPropertyFileSnitch
+      - MAX_HEAP_SIZE=768M
+      - HEAP_NEWSIZE=192M
+    depends_on:
+      cassandra-1:
+        condition: service_healthy
+    volumes:
+      - cassandra2-data:/var/lib/cassandra
+    networks:
+      - logscampus-net
+
+  # Nœud 3 (Profil 'cluster' pour l'expérience PACELC à 3 nœuds)
+  cassandra-3:
+    image: cassandra:4.1
+    container_name: logscampus-cassandra-3
+    profiles: ["cluster"]
+    environment:
+      - CASSANDRA_CLUSTER_NAME=LogsCampusCluster
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_RACK=rack1
+      - CASSANDRA_SEEDS=cassandra-1
+      - CASSANDRA_ENDPOINT_SNITCH=GossipingPropertyFileSnitch
+      - MAX_HEAP_SIZE=768M
+      - HEAP_NEWSIZE=192M
+    depends_on:
+      cassandra-1:
+        condition: service_healthy
+    volumes:
+      - cassandra3-data:/var/lib/cassandra
+    networks:
+      - logscampus-net
+
+volumes:
+  redis-data:
+  cassandra1-data:
+  cassandra2-data:
+  cassandra3-data:
