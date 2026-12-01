@@ -99,27 +99,5 @@ python queries.py --q5 --threshold 5       # Q5 : Services silencieux depuis > 5
 
 ---
 
-## 🧪 Tests & Expériences Recommandées pour la Soutenance
-
-### 1. Démonstration de l'Idempotence (Section 7)
-Ce test simule un crash du worker avant l'envoi de l'accusé de réception (`XACK`) et montre qu'un rejeu complet n'ajoute aucun doublon grâce à l'UPSERT Cassandra et au `SET` Redis :
-```bash
-python test_idempotence.py
-```
-
-### 2. Banc d'essai PACELC (Section 6)
-Mesure les débits d'écriture et les latences (moyenne, p95) selon le niveau de cohérence (`ONE`, `QUORUM`, `ALL`) :
-```bash
-python benchmark_pacelc.py --count 2000
-```
-
-### 3. Analyses de Données (Pandas) (Section 8)
-Extrait le top 10 des messages les plus fréquents et calcule la matrice de corrélation des pannes en cascade :
-```bash
-python analytics.py
-```
-
----
-
 ## 📖 Rapport de Soutenance
 Consultez le document complet [`docs/RAPPORT_P20_CASSANDRA_REDIS.md`](docs/RAPPORT_P20_CASSANDRA_REDIS.md) qui contient toutes les justifications techniques (choix des clés composites, bucketing par heure, compaction TWCS, théorème PACELC, et les 6 pièges évités).
