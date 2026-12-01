@@ -17,7 +17,7 @@ Le système est conçu pour absorber des flux allant jusqu'à **10 millions d'é
 
 ---
 
-## 📁 Architecture du Projet
+## Architecture du Projet
 
 ```text
 LogsCampus/
@@ -41,7 +41,7 @@ LogsCampus/
 
 ---
 
-## 🚀 Démarrage Rapide
+## Démarrage Rapide
 
 ### 1. Démarrer l'infrastructure Docker
 Pour démarrer Redis et 1 nœud Cassandra de développement :
@@ -81,7 +81,7 @@ Ouvrez ensuite [http://127.0.0.1:8000](http://127.0.0.1:8000) dans votre navigat
 
 ---
 
-## 📊 Exécution des Requêtes Métier (Q1 à Q5)
+## Exécution des Requêtes Métier (Q1 à Q5)
 
 Toutes les requêtes métier imposées par la fiche sont implémentées et formatées dans [`queries.py`](queries.py) :
 
@@ -99,5 +99,5 @@ python queries.py --q5 --threshold 5       # Q5 : Services silencieux depuis > 5
 
 ---
 
-## 📖 Rapport de Soutenance
+## Rapport de Soutenance
 Consultez le document complet [`docs/RAPPORT_P20_CASSANDRA_REDIS.md`](docs/RAPPORT_P20_CASSANDRA_REDIS.md) qui contient toutes les justifications techniques (choix des clés composites, bucketing par heure, compaction TWCS, théorème PACELC, et les 6 pièges évités).
