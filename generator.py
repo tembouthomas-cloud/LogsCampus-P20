@@ -36,7 +36,12 @@ def create_redis_client():
     )
 
 
-def generate_log_payload(seq_num: int, base_time: datetime = None):
+def generate_log_payload(
+    seq_num: int,
+    base_time: datetime = None,
+    forced_service: str = None,
+    forced_niveau: str = None,
+):
     """
     Génère un dictionnaire de log unitaire avec horodatage et clé naturelle.
     """
@@ -49,8 +54,8 @@ def generate_log_payload(seq_num: int, base_time: datetime = None):
         ts = base_time
 
     serveur = random.choice(SERVEURS)
-    service = random.choice(SERVICES)
-    niveau = random.choices(NIVEAUX, weights=NIVEAUX_WEIGHTS, k=1)[0]
+    service = forced_service or random.choice(SERVICES)
+    niveau = forced_niveau or random.choices(NIVEAUX, weights=NIVEAUX_WEIGHTS, k=1)[0]
 
     # Génération du message à partir des templates
     template = random.choice(MESSAGES_TEMPLATES[niveau])
@@ -81,7 +86,32 @@ def generate_log_payload(seq_num: int, base_time: datetime = None):
     }
 
 
-def stream_logs(total_count: int, batch_size: int = 1000):
+def _pick_realistic_event(now: datetime):
+    """
+    Génère un événement réaliste :
+    - ~8% de pics d'incidents corrélés (ex: database <-> web <-> scolarite, auth <-> messagerie)
+      pour alimenter la matrice de corrélation (analytics.py).
+    - Service 'wifi' espacé (> 6 min) pour illustrer la détection Q5 au seuil par défaut de 5 min.
+    """
+    roll = random.random()
+    if roll < 0.05:
+        hour_offset = random.choice([1, 3])
+        ts = now - timedelta(hours=hour_offset, minutes=random.randint(1, 50), seconds=random.randint(0, 59))
+        return ts, random.choice(["database", "web", "scolarite"]), "ERROR"
+    if roll < 0.08:
+        hour_offset = random.choice([2, 4])
+        ts = now - timedelta(hours=hour_offset, minutes=random.randint(1, 50), seconds=random.randint(0, 59))
+        return ts, random.choice(["auth", "messagerie"]), "ERROR"
+
+    svc = random.choice(SERVICES)
+    if svc == "wifi":
+        ts = now - timedelta(seconds=random.randint(420, 3600 * 6))
+    else:
+        ts = now - timedelta(seconds=random.randint(0, 3600 * 6))
+    return ts, svc, None
+
+
+def stream_logs(total_count: int, batch_size: int = 1000, silent: bool = False, correlated: bool = True):
     """
     Injecte les logs dans le flux Redis Streams via des pipelines par lots
     pour maximiser le débit d'écriture (lignes/seconde).
@@ -89,18 +119,26 @@ def stream_logs(total_count: int, batch_size: int = 1000):
     r = create_redis_client()
     try:
         r.ping()
-        print(f"[Générateur] Connecté à Redis sur {REDIS_HOST}:{REDIS_PORT}")
+        if not silent:
+            print(f"[Générateur] Connecté à Redis sur {REDIS_HOST}:{REDIS_PORT}")
     except redis.ConnectionError as e:
-        print(f"[Générateur] Erreur critique de connexion à Redis : {e}")
-        return
+        if not silent:
+            print(f"[Générateur] Erreur critique de connexion à Redis : {e}")
+        raise
 
-    print(f"[Générateur] Démarrage de la génération de {total_count:,} logs (par paquets de {batch_size})...")
+    if not silent:
+        print(f"[Générateur] Démarrage de la génération de {total_count:,} logs (par paquets de {batch_size})...")
     start_time = time.time()
     sent_count = 0
+    now = datetime.now(timezone.utc)
 
     pipe = r.pipeline(transaction=False)
     for i in range(1, total_count + 1):
-        payload = generate_log_payload(i)
+        if correlated:
+            ts, forced_svc, forced_lvl = _pick_realistic_event(now)
+            payload = generate_log_payload(i, base_time=ts, forced_service=forced_svc, forced_niveau=forced_lvl)
+        else:
+            payload = generate_log_payload(i)
         pipe.xadd(REDIS_STREAM_KEY, payload)
 
         if i % batch_size == 0 or i == total_count:
@@ -108,17 +146,20 @@ def stream_logs(total_count: int, batch_size: int = 1000):
             sent_count = i
             elapsed = time.time() - start_time
             rate = sent_count / elapsed if elapsed > 0 else 0
-            print(
-                f"\rProgression : {sent_count:,} / {total_count:,} logs injectés "
-                f"({(sent_count / total_count) * 100:.1f}%) | Débit : {rate:,.0f} logs/s",
-                end="",
-                flush=True,
-            )
+            if not silent:
+                print(
+                    f"\rProgression : {sent_count:,} / {total_count:,} logs injectés "
+                    f"({(sent_count / total_count) * 100:.1f}%) | Débit : {rate:,.0f} logs/s",
+                    end="",
+                    flush=True,
+                )
             pipe = r.pipeline(transaction=False)
 
     total_time = time.time() - start_time
     global_rate = total_count / total_time if total_time > 0 else 0
-    print(f"\n[Générateur] Injection terminée en {total_time:.2f}s | Débit moyen : {global_rate:,.0f} logs/s.")
+    if not silent:
+        print(f"\n[Générateur] Injection terminée en {total_time:.2f}s | Débit moyen : {global_rate:,.0f} logs/s.")
+    return {"injected": total_count, "elapsed_s": round(total_time, 3), "rate": round(global_rate, 1)}
 
 
 if __name__ == "__main__":

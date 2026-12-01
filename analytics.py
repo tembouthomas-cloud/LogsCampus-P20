@@ -5,13 +5,7 @@ Module analytique pour LogsCampus (Section 8 de la fiche P20) :
 3. Matrice de corrélation temporelle des incidents entre services (df.corr()).
 """
 
-import pandas as pd
-import numpy as np
-import redis
-from cassandra.cluster import Cluster
-from tabulate import tabulate
-from datetime import datetime, timezone, timedelta
-
+# config en premier → enregistre le reactor asyncio avant cassandra.cluster
 from config import (
     CASSANDRA_HOSTS,
     CASSANDRA_PORT,
@@ -22,13 +16,26 @@ from config import (
     SERVICES,
     get_hour_bucket,
 )
+import pandas as pd
+import numpy as np
+import redis
+from cassandra.cluster import Cluster
+from cassandra.io.asyncioreactor import AsyncioConnection
+from tabulate import tabulate
+from datetime import datetime, timezone, timedelta
+
+
+def get_top_messages_data(r: redis.Redis, top_n: int = 10):
+    """Extrait les N messages les plus récurrents depuis Redis ZSET 'messages_top'."""
+    top_entries = r.zrevrange("messages_top", 0, top_n - 1, withscores=True)
+    return [{"message": msg, "count": int(score)} for msg, score in top_entries]
 
 
 def analyze_top_messages(r: redis.Redis, top_n: int = 10):
     """
     Extrait les N messages les plus récurrents depuis l'ensemble trié Redis (messages_top).
     """
-    top_entries = r.zrevrange("messages_top", 0, top_n - 1, withscores=True)
+    top_entries = get_top_messages_data(r, top_n=top_n)
 
     print("\n================================================================================")
     print(f"🏆 TOP {top_n} DES MESSAGES LES PLUS FRÉQUENTS (Redis ZSET 'messages_top')")
@@ -37,23 +44,22 @@ def analyze_top_messages(r: redis.Redis, top_n: int = 10):
         print("Aucun message indexé dans 'messages_top'.")
         return
 
-    table_data = [[i + 1, msg, f"{int(score):,}"] for i, (msg, score) in enumerate(top_entries)]
+    table_data = [[i + 1, item["message"], f"{item['count']:,}"] for i, item in enumerate(top_entries)]
     print(tabulate(table_data, headers=["Rang", "Message Normalisé", "Nombre d'occurrences"], tablefmt="rounded_grid"))
 
 
-def analyze_errors_and_correlations():
+def get_errors_and_correlations_data():
     """
-    Interroge les erreurs stockées, construit une table croisée heure × service,
-    et calcule la matrice de corrélation de Pearson pour détecter les pannes en cascade.
+    Calcule le résumé des erreurs sur 12h et la matrice de corrélation de Pearson
+    pour l'API web et le CLI.
     """
-    print("\n================================================================================")
-    print("📈 ANALYSE DES ERREURS PAR SERVICE ET HEURE (Pandas Groupby)")
-    print("================================================================================")
-
-    cluster = Cluster(contact_points=CASSANDRA_HOSTS, port=CASSANDRA_PORT)
+    cluster = Cluster(
+        contact_points=CASSANDRA_HOSTS,
+        port=CASSANDRA_PORT,
+        connection_class=AsyncioConnection,
+    )
     session = cluster.connect(CASSANDRA_KEYSPACE)
 
-    # Récupération des erreurs sur les 12 dernières tranches horaires
     now = datetime.now(timezone.utc)
     hour_buckets = [get_hour_bucket(now - timedelta(hours=i)) for i in range(12)]
 
@@ -73,43 +79,91 @@ def analyze_errors_and_correlations():
     cluster.shutdown()
 
     if not records:
+        return {"summary": [], "corr_services": [], "corr_matrix": [], "strong_correlations": []}
+
+    df = pd.DataFrame(records)
+    summary = df.groupby("service")["erreurs"].agg(["sum", "mean", "max"]).reset_index()
+    summary = summary.sort_values(by="sum", ascending=False)
+    summary_list = [
+        {
+            "service": row["service"],
+            "total": int(row["sum"]),
+            "mean": round(float(row["mean"]), 1),
+            "max": int(row["max"]),
+        }
+        for _, row in summary.iterrows()
+    ]
+
+    pivot_df = df.pivot_table(index="heure", columns="service", values="erreurs", fill_value=0)
+    corr_services = []
+    corr_matrix_list = []
+    strong_correlations = []
+
+    if pivot_df.shape[0] > 1 and pivot_df.shape[1] > 1:
+        corr_matrix = pivot_df.corr().fillna(0).round(2)
+        corr_services = list(corr_matrix.columns)
+        corr_matrix_list = [[float(v) for v in row] for row in corr_matrix.values]
+        for i in range(len(corr_services)):
+            for j in range(i + 1, len(corr_services)):
+                c = float(corr_matrix.iloc[i, j])
+                if not np.isnan(c) and c >= 0.7:
+                    strong_correlations.append({"s1": corr_services[i], "s2": corr_services[j], "r": round(c, 2)})
+        strong_correlations.sort(key=lambda x: x["r"], reverse=True)
+
+    return {
+        "summary": summary_list,
+        "corr_services": corr_services,
+        "corr_matrix": corr_matrix_list,
+        "strong_correlations": strong_correlations,
+        "summary_df": summary,
+        "corr_df": pivot_df.corr().round(2) if corr_services else None,
+    }
+
+
+def analyze_errors_and_correlations():
+    """
+    Interroge les erreurs stockées, construit une table croisée heure × service,
+    et calcule la matrice de corrélation de Pearson pour détecter les pannes en cascade.
+    """
+    print("\n================================================================================")
+    print("📈 ANALYSE DES ERREURS PAR SERVICE ET HEURE (Pandas Groupby)")
+    print("================================================================================")
+
+    data = get_errors_and_correlations_data()
+    if not data["summary"]:
         print("Pas assez de données d'erreurs réparties pour calculer des corrélations.")
         return
 
-    df = pd.DataFrame(records)
+    summary_df = data["summary_df"].copy()
+    summary_df.columns = ["Service", "Total Erreurs", "Moyenne / Heure", "Pic Max"]
+    print(tabulate(summary_df, headers="keys", tablefmt="rounded_grid", showindex=False))
 
-    # 1. Tableau synthétique par service
-    summary = df.groupby("service")["erreurs"].agg(["sum", "mean", "max"]).reset_index()
-    summary.columns = ["Service", "Total Erreurs", "Moyenne / Heure", "Pic Max"]
-    summary = summary.sort_values(by="Total Erreurs", ascending=False)
-    print(tabulate(summary, headers="keys", tablefmt="rounded_grid", showindex=False))
-
-    # 2. Tableau croisé dynamique : Heure x Service
-    pivot_df = df.pivot_table(index="heure", columns="service", values="erreurs", fill_value=0)
-
-    # 3. Matrice de corrélation
-    if pivot_df.shape[0] > 1 and pivot_df.shape[1] > 1:
-        corr_matrix = pivot_df.corr().round(2)
+    if data["corr_df"] is not None:
         print("\n================================================================================")
         print("🔗 MATRICE DE CORRÉLATION DES PANNES (Incident Cross-Correlation df.corr())")
         print("================================================================================")
         print("Permet de détecter les pannes en cascade : deux services avec un score proche de 1.0")
         print("subissent des pics d'erreurs synchronisés (ex: base de données impactant le web).\n")
-        print(tabulate(corr_matrix, headers="keys", tablefmt="rounded_grid"))
+        print(tabulate(data["corr_df"], headers="keys", tablefmt="rounded_grid"))
 
-        # Extraction des corrélations les plus fortes (> 0.7 hors diagonale)
-        correlations = []
-        services = corr_matrix.columns
-        for i in range(len(services)):
-            for j in range(i + 1, len(services)):
-                c = corr_matrix.iloc[i, j]
-                if not np.isnan(c) and c >= 0.7:
-                    correlations.append((services[i], services[j], c))
-
-        if correlations:
+        if data["strong_correlations"]:
             print("\n⚠️ Corrélation forte détectée (Pannes dépendantes suspectées) :")
-            for s1, s2, coef in sorted(correlations, key=lambda x: x[2], reverse=True):
-                print(f"  • {s1} ⟷ {s2} : r = {coef:.2f}")
+            for item in data["strong_correlations"]:
+                print(f"  • {item['s1']} ⟷ {item['s2']} : r = {item['r']:.2f}")
+
+
+def get_analytics_data(top_n: int = 10):
+    """Point d'entrée structuré pour l'API web."""
+    r = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB, decode_responses=True)
+    top_messages = get_top_messages_data(r, top_n=top_n)
+    corr_data = get_errors_and_correlations_data()
+    return {
+        "top_messages": top_messages,
+        "summary": corr_data["summary"],
+        "corr_services": corr_data["corr_services"],
+        "corr_matrix": corr_data["corr_matrix"],
+        "strong_correlations": corr_data["strong_correlations"],
+    }
 
 
 def run_all_analytics():

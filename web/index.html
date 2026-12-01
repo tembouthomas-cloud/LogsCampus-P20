@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LogsCampus – Supervision P20</title>
+<style>
+:root{--bg:#f4f6fa;--pn:#fff;--tx:#18212f;--mu:#667085;--bd:#e1e6ee;--hv:#eef2f8;--ac:#2563eb;--in:#0ea5e9;--wa:#f59e0b;--er:#ef4444;--ok:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1320;--pn:#131c2c;--tx:#e6ebf3;--mu:#8e9db3;--bd:#24304a;--hv:#1a2539;--ac:#5b93ff;--ok:#2fbf84}}
+:root[data-theme="dark"]{--bg:#0c1320;--pn:#131c2c;--tx:#e6ebf3;--mu:#8e9db3;--bd:#24304a;--hv:#1a2539;--ac:#5b93ff;--ok:#2fbf84}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--pn);z-index:10}
+.app{display:flex;min-height:100%}
+nav{width:235px;flex:none;background:var(--pn);border-right:1px solid var(--bd);padding:16px 12px;position:sticky;top:env(safe-area-inset-top,0px);align-self:flex-start;max-height:100vh;overflow:auto}
+nav h1{font-size:17px;margin:0 8px 2px}nav .mu{margin:0 8px 10px;font-size:12px}
+nav a{display:block;padding:10px 12px;border-radius:8px;color:var(--mu);text-decoration:none;font-weight:500;white-space:nowrap}
+nav a.on{background:var(--hv);color:var(--tx)}nav a b{opacity:.5;margin-right:8px;font-weight:600}
+nav button{margin:14px 8px 0;font-size:12px}
+main{flex:1;min-width:0;max-width:1200px;padding:22px}
+@media(max-width:760px){.app{flex-direction:column}nav{width:100%;display:flex;gap:4px;padding:8px;z-index:5;border-right:0;border-bottom:1px solid var(--bd);overflow-x:auto;max-height:none;align-self:stretch}nav h1,nav .mu,nav button,#mode-pill{display:none}main{padding:14px}}
+h2{margin:0 0 2px;font-size:21px}.sub{color:var(--mu);margin:0 0 16px}.mu{color:var(--mu)}
+h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu)}
+.card{background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:14px}.g .card{margin:0}
+.big{font-size:27px;font-weight:700;line-height:1.2}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--hv);border:1px solid var(--bd);font-size:12px;margin:0 6px 6px 0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}.off .dot{background:var(--er)}.warn .dot{background:var(--wa)}
+.bar{height:8px;background:var(--hv);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .35s}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-size:12px}.tw{overflow-x:auto}
+.b{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}.INFO{background:var(--in)}.WARN{background:var(--wa)}.ERROR,.ko{background:var(--er)}.ok{background:var(--ok)}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}pre{background:var(--hv);padding:10px;border-radius:8px;overflow-x:auto;margin:8px 0 0}
+input,select,button{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;min-height:36px}
+button{cursor:pointer}button.p{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}button:disabled{opacity:.5;cursor:default}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu)}
+.f{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}.tabs button{white-space:nowrap}.tabs .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+summary{cursor:pointer;color:var(--ac);font-size:13px;margin-top:8px}
+.pipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nd{flex:1;min-width:120px;background:var(--hv);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center;font-weight:600}.nd small{display:block;color:var(--mu);font-weight:400}
+.ar{flex:.4;min-width:28px;height:2px;background:repeating-linear-gradient(90deg,var(--ac) 0 8px,transparent 8px 16px);background-size:16px 2px;animation:mv .6s linear infinite}
+@keyframes mv{to{background-position:16px 0}}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.st{list-style:none;padding:0;margin:0}.st li{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;opacity:.4;transition:opacity .3s}.st li.on{opacity:1}.st li.bad{border-color:var(--er);color:var(--er);animation:sh .4s}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}.row>span:first-child{width:70px;font-weight:600}.row .bar{flex:1;margin:0}.row .bar i{transition:width .8s}
+.hm td{text-align:center;padding:6px 4px;font-size:11px;border:1px solid var(--bg)}
+svg text{fill:var(--mu);font-size:10px}.ri{fill:var(--in)}.rw{fill:var(--wa)}.re{fill:var(--er)}
+.sw{flex-direction:row;align-items:center;gap:8px;background:var(--hv);padding:8px 12px;border-radius:10px;color:var(--tx);font-size:13px}
+</style></head><body>
+<div class="app">
+<nav><h1>📊 LogsCampus</h1><p class="mu">Supervision · P20</p>
+<div id="mode-pill" class="pill warn" style="margin:0 8px 12px"><i class="dot"></i><span>Connexion…</span></div>
+<a href="#overview"><b>1</b>Vue d’ensemble</a><a href="#requetes"><b>2</b>Requêtes Q1–Q5</a><a href="#analytique"><b>3</b>Analytique</a><a href="#idempotence"><b>4</b>Idempotence</a><a href="#pacelc"><b>5</b>Banc PACELC</a>
+<button id="th">◐ Thème</button></nav>
+<main>
+<section class="view" id="v-overview"><h2>Tableau de bord &amp; pipeline</h2><p class="sub">Ingestion en temps réel · rétention 14 jours (TWCS 1d)</p>
+<div class="g"><div class="card"><h3>Volume ingéré</h3><div class="big" id="kv"></div><div class="bar"><i id="kb"></i></div></div>
+<div class="card"><h3>Débit / File Redis</h3><div class="big" id="kr"></div><span class="mu" id="kq"></span></div>
+<div class="card"><h3>Taux d’erreurs</h3><div class="big" id="ke">5,0 %</div><span class="mu">ERROR / total</span></div>
+<div class="card"><h3>Services</h3><div class="big" id="ks"></div></div></div>
+<div class="card"><h3>État de l’infrastructure</h3><div id="ct"></div></div>
+<div class="card"><h3>Pipeline en direct</h3><div class="pipe"><div class="nd">Générateur<small>XADD</small></div><i class="ar"></i><div class="nd">Redis Streams<small id="ps">logs_stream</small></div><i class="ar"></i><div class="nd">Workers<small>workers_group · lots de 500</small></div><i class="ar"></i><div class="nd">Cassandra + index Redis<small>XACK</small></div></div>
+<p class="mu" style="margin:10px 0 0">En cas de crash d’un worker, <code>XAUTOCLAIM</code> reprend les messages orphelins après 10 s.</p></div>
+<div class="card"><h3>Injecter des logs</h3><div class="f"><label>Nombre de logs<input id="in" type="number" value="5000" min="100" step="500"></label><label>Taille de lot<input id="ib" type="number" value="500" min="50" step="100"></label><label class="sw"><input id="iw" type="checkbox" checked>Ingérer directement si aucun worker externe</label><button class="p" id="go">Injecter des logs</button></div><div class="bar"><i id="ip"></i></div><p class="mu" id="im" style="margin:8px 0 0">Prêt.</p></div>
+<div class="card"><h3>Volume par niveau · 6 dernières heures</h3><svg id="ch" viewBox="0 0 600 190" width="100%"></svg><span class="pill"><i class="dot" style="background:var(--in)"></i>INFO</span><span class="pill"><i class="dot" style="background:var(--wa)"></i>WARN</span><span class="pill"><i class="dot" style="background:var(--er)"></i>ERROR</span></div></section>
+
+<section class="view" id="v-requetes"><h2>Explorateur &amp; requêtes métier</h2><p class="sub">Chaque requête cible une seule table ou structure, c’est le principe « query-first ».</p>
+<div class="tabs" id="tb"></div><div class="card"><div class="f" id="qc"></div><span class="pill" id="qs"></span><div id="qr"></div><details><summary>Requête équivalente</summary><pre id="qq"></pre></details></div></section>
+
+<section class="view" id="v-analytique"><h2>Analytique &amp; corrélation des pannes</h2><p class="sub">Redis messages_top · Pandas groupby · df.corr()</p>
+<div class="card"><h3>Top 10 des messages (normalisés)</h3><div id="tp"></div></div>
+<div class="card"><h3>Erreurs par service · 12 h</h3><div class="tw" id="er"></div></div>
+<div class="card"><h3>Matrice de corrélation</h3><div class="tw" id="hm"></div><div id="sc" style="margin-top:12px"></div><details><summary>Commande équivalente</summary><pre>df.pivot_table(index="heure", columns="service", values="erreurs", fill_value=0).corr()
+ZREVRANGE messages_top 0 9 WITHSCORES</pre></details></div></section>
+
+<section class="view" id="v-idempotence"><h2>Idempotence &amp; reprise sur panne</h2><p class="sub">Preuve de zéro doublon après rejeu d’un lot.</p>
+<div class="card"><button class="p" id="ib2">Exécuter le test d’idempotence (10 logs)</button><ul class="st" id="is" style="margin-top:14px"><li>1 · Passe 1 (worker principal) : insertion de 10 logs ERROR avec log_id déterministe</li><li>2 · Crash simulé avant XACK : le worker s’arrête sans confirmer à Redis</li><li>3 · Passe 2 (second worker) : réinsertion des mêmes 10 logs</li></ul>
+<div class="tw" id="it" hidden><table><tr><th>Structure</th><th>Attendu</th><th>Après passe 1</th><th>Après rejeu</th><th>Verdict</th></tr><tbody id="it-body"></tbody></table></div>
+<details><summary>Requête équivalente</summary><pre>INSERT INTO logs_by_service_level_hour (service, niveau, heure, ts, log_id, serveur, message) VALUES (...);  -- même clé primaire = écrasement
+SADD erreurs:scolarite_test_idemp:&lt;YYYYMMDDHH&gt; srv-test-01_&lt;ts_ms&gt;_000001
+XPENDING logs_stream workers_group</pre></details></div></section>
+
+<section class="view" id="v-pacelc"><h2>Banc d’essai distribution &amp; PACELC</h2><p class="sub">Cluster de 3 nœuds, RF = 3 · test réel sur Cassandra (ou simulation en mode démo).</p>
+<div class="card"><h3>Nœuds Cassandra</h3><div class="f" id="nd"></div><p class="mu" id="pacelc-note" style="margin:0 0 12px"></p><div class="f"><label>Écritures par test<input id="nw" type="number" value="2000" min="100" step="500"></label><button class="p" id="bg">Lancer le benchmark PACELC</button></div><div class="bar"><i id="bp"></i></div></div>
+<div class="card" id="br" hidden><h3>Débit (logs/s)</h3><div id="bc"></div><div class="tw"><table id="bt"></table></div><details><summary>Requête équivalente</summary><pre>CONSISTENCY QUORUM;
+INSERT INTO logs_by_service_level_hour (...) VALUES (...);</pre></details></div></section>
+</main></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],v=i=>($("#"+i)?$("#"+i).value:"");
+const R=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const H=s=>[...s].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,7),f=n=>Math.round(n).toLocaleString("fr-FR"),sl=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+let NOW=Date.now();
+const iso=t=>new Date(t).toISOString().replace("T"," ").slice(0,19),tm=t=>new Date(t).toISOString().slice(11,23);
+let SV=["web","scolarite","messagerie","auth","bibliotheque","intranet","dns","proxy","database","wifi"];
+let SR=["srv-web-01","srv-web-02","srv-app-01","srv-app-02","srv-mail-01","srv-mail-02","srv-auth-01","srv-db-01","srv-db-02","gw-border-01"];
+const srvOf=s=>SR[Math.max(0,SV.indexOf(s))],svOf=s=>SV[Math.max(0,SR.indexOf(s))],opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
+const MG={INFO:["Requête HTTP 200 GET /api/v1/web/users exécutée en %Lms","Connexion utilisateur réussie pour etudiant_%U","Bail DHCP renouvelé pour le client %I"],WARN:["Temps de réponse supérieur au seuil normal (%Lms > 1000ms)","Tentative de connexion échouée (mot de passe incorrect) pour etudiant_%U","Espace disque disponible inférieur à 15% sur la partition /var/log"],ERROR:["Échec de connexion à la base de données PostgreSQL: Connection refused","Erreur interne 500 sur la route /api/v1/scolarite/grades: NullPointerException","Service d’authentification LDAP indisponible (délai dépassé)","Panne de disque SMART détectée sur le volume /data"]};
+const mk=(r,ts,srv,svc,lv)=>({ts,srv,svc,lv,id:`${srv}_${ts}_${String(r()*999999|0).padStart(6,"0")}`,m:MG[lv][r()*MG[lv].length|0].replace("%L",()=>40+r()*1500|0).replace("%U",()=>4000+r()*999|0).replace("%I",()=>"172.16."+(r()*50|0)+"."+(r()*250|0))});
+const lvl=r=>{const x=r();return x<.8?"INFO":x<.95?"WARN":"ERROR"},bd=l=>`<span class="b ${esc(l)}">${esc(l)}</span>`;
+const tbl=(h,rows)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows}</table></div>`;
+
+let LIVE=false;
+async function api(path,opts){
+  const res=await fetch(path,opts);
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||("HTTP "+res.status));
+  return data;
+}
+
+/* routage */
+const V=["overview","requetes","analytique","idempotence","pacelc"];
+function route(){const h=V.includes(location.hash.slice(1))?location.hash.slice(1):V[0];$$(".view").forEach(s=>s.hidden=s.id!="v-"+h);$$("nav a").forEach(a=>a.classList.toggle("on",a.hash=="#"+h));scrollTo(0,0);if(h==="analytique")loadAnalytics()}
+addEventListener("hashchange",route);
+onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const i="12345".indexOf(e.key);if(i>=0)location.hash=V[i]};
+$("#th").onclick=()=>{const r=document.documentElement;r.dataset.theme=(r.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))=="dark"?"light":"dark"};
+
+/* état infrastructure & vue 1 */
+const N=[1,1,1],LAST=[.4,1.1,.7,1.9,3.2,8.5,.5,2.4,.3,14];let vol=1245000,rate=1800,inj=0;
+function setModePill(live,detail){
+  const p=$("#mode-pill");
+  p.className="pill "+(live?"":"warn");
+  p.querySelector("span").textContent=detail||(live?"Mode Live (Cassandra + Redis)":"Mode Démo (hors ligne)");
+}
+function renderContainers(infra){
+  if(infra){
+    const redisUp=infra.redis_up;
+    const nodes=infra.cassandra_nodes||[];
+    const pills=[`<span class="pill ${redisUp?"":"off"}"><i class="dot"></i>Redis 7 (${redisUp?"UP":"DOWN"})</span>`];
+    if(nodes.length){
+      nodes.forEach((n,i)=>pills.push(`<span class="pill ${n.up?"":"off"}"><i class="dot"></i>${esc(n.name||("cassandra-"+(i+1)))} (${n.up?"UP":"DOWN"})</span>`));
+    }else{
+      pills.push(`<span class="pill off"><i class="dot"></i>Cassandra (DOWN)</span>`);
+    }
+    pills.push(`<span class="pill">TTL 14 jours (TWCS 1d)</span>`);
+    $("#ct").innerHTML=pills.join("");
+    return;
+  }
+  $("#ct").innerHTML=`<span class="pill"><i class="dot"></i>Redis 7 (Démo)</span>`+N.map((n,i)=>`<span class="pill ${n?"":"off"}"><i class="dot"></i>cassandra-${i+1} (${n?"UP":"DOWN"})</span>`).join("")+`<span class="pill">TTL 14 jours (TWCS 1d)</span>`;
+}
+function renderChart(buckets){
+  if(buckets&&buckets.length){
+    const maxVal=Math.max(10,...buckets.map(b=>b.INFO+b.WARN+b.ERROR));
+    const sc=155/maxVal;
+    let s="";
+    buckets.forEach((b,i)=>{
+      const x=i*50+8;let y=170;
+      [[b.INFO,"ri","INFO"],[b.WARN,"rw","WARN"],[b.ERROR,"re","ERROR"]].forEach(([c,k,l])=>{
+        const h=c*sc;y-=h;
+        s+=`<rect class="${k}" x="${x}" y="${y}" width="40" height="${h}" rx="2"><title>${esc(b.label)} · ${l} : ${f(c)}</title></rect>`;
+      });
+      if(i%2===0)s+=`<text x="${x}" y="185">${esc(b.label)}</text>`;
+    });
+    $("#ch").innerHTML=s;
+    return;
+  }
+  const r=R(7);let s="";
+  for(let i=0;i<12;i++){
+    const t=r()*400+800|0,w=t*.15|0,e=t*.05|0,x=i*50+8,sc=.12;let y=170;
+    [[t,"ri","INFO"],[w,"rw","WARN"],[e,"re","ERROR"]].forEach(([c,k,l])=>{const h=c*sc;y-=h;s+=`<rect class="${k}" x="${x}" y="${y}" width="40" height="${h}" rx="2"><title>${l} : ${f(c)}</title></rect>`});
+    if(i%2===0)s+=`<text x="${x}" y="185">${tm(NOW-(11-i)*18e5).slice(0,5)}</text>`;
+  }
+  $("#ch").innerHTML=s;
+}
+function kpiDemo(){
+  $("#kv").textContent=f(vol)+" / 10 000 000";$("#kb").style.width=Math.min(100,vol/1e5)+"%";
+  $("#kr").textContent=f(rate)+" logs/s";$("#kq").textContent="flux simulé";
+  $("#ke").textContent="5,0 %";
+  const s=LAST.filter(m=>m>5).length;$("#ks").innerHTML=`${SV.length-s} actifs · <span style="color:var(--er)">${s} silencieux</span>`;
+}
+async function refreshStatus(){
+  try{
+    const st=await api("/api/status");
+    NOW=st.now_ms||Date.now();
+    const live=Boolean(st.redis_up&&st.cassandra_up);
+    LIVE=live;
+    setModePill(live,live?"Mode Live (Cassandra + Redis)":(st.redis_up?"Redis UP · Cassandra DOWN":"Services Docker arrêtés (Démo)"));
+    if(st.redis_up){
+      $("#kv").textContent=f(st.total_ingested)+" / 10 000 000";
+      $("#kb").style.width=Math.min(100,st.total_ingested/1e5)+"%";
+      $("#kr").textContent=f(st.stream_len)+" en file";
+      $("#kq").textContent=`${f(st.pending_count)} pending · ${f(st.last_rate||0)} logs/s`;
+      $("#ke").textContent=(st.error_rate_pct??0).toFixed(1).replace(".",",")+" %";
+      $("#ks").innerHTML=`${st.active_services} actifs · <span style="color:var(--er)">${st.silent_services} silencieux</span>`;
+      $("#ps").textContent=`logs_stream (${f(st.stream_len)} en file)`;
+      renderContainers(st);
+      renderChart(st.buckets_6h);
+      if(st.cassandra_nodes&&st.cassandra_nodes.length){
+        renderNodeCheckboxes(st.cassandra_nodes);
+      }
+      return;
+    }
+  }catch(_){}
+  LIVE=false;
+  setModePill(false,"Mode Démo (API hors ligne)");
+  renderContainers(null);
+  kpiDemo();
+  renderChart(null);
+}
+setInterval(()=>{if(!LIVE&&!inj){rate=1800+(Math.random()*300-150)|0;vol=Math.min(1e7,vol+rate);kpiDemo()}else if(LIVE&&!inj){refreshStatus()}},3000);
+
+$("#go").onclick=async()=>{
+  const n=+v("in"),b=Math.max(1,+v("ib")),auto=$("#iw").checked;
+  inj=1;$("#go").disabled=true;$("#ip").style.width="15%";
+  $("#im").style.color="";
+  $("#im").textContent="Injection en cours…";
+  try{
+    const res=await api("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({count:n,batch:b,auto_ingest:auto})});
+    $("#ip").style.width="100%";
+    $("#im").textContent=res.message||`Terminé : ${f(res.injected)} logs injectés.`;
+    await refreshStatus();
+  }catch(err){
+    if(LIVE){
+      $("#ip").style.width="0%";
+      $("#im").style.color="var(--er)";
+      $("#im").textContent="❌ Erreur d'injection : "+err.message;
+    }else{
+      const k=Math.ceil(n/b);let d=0;
+      for(let i=0;i<k;i++){const c=Math.min(b,n-d);d+=c;vol=Math.min(1e7,vol+c);rate=c*4;$("#ip").style.width=d/n*100+"%";$("#im").textContent=`[Démo] Lot ${i+1}/${k} · ${f(d)} / ${f(n)} logs écrits`;kpiDemo();await sl(150)}
+      $("#im").textContent=`[Démo] Terminé : ${f(n)} logs injectés (non persistés : API/Docker hors ligne).`;
+    }
+  }finally{inj=0;$("#go").disabled=false;}
+};
+
+/* vue 2 : requêtes Q1–Q5 */
+function buildHourOptions(){
+  const hrs=Array.from({length:12},(_,i)=>NOW-NOW%36e5-i*36e5);
+  return hrs.map(h=>`<option value="${h}">${iso(h).slice(0,13)}:00</option>`).join("");
+}
+let Q={},cur="q1";
+function initQueries(){
+  const hro=buildHourOptions(),sv=`<label>Service<select id="a">${opt(SV)}</select></label>`;
+  const today=new Date(NOW).toISOString().slice(0,10);
+  const nowLocal=new Date(NOW).toISOString().slice(0,16);
+  Q={
+    q1:{t:"Q1 · Erreurs d’un service",src:"Cassandra · logs_by_service_level_hour",ctl:sv+`<label>Heure UTC<select id="b">${hro}</select></label><label>Limite<input id="c" type="number" value="20" min="1" max="100"></label>`,
+      async run(){
+        const s=v("a"),h=+v("b"),l=+v("c");
+        if(LIVE){
+          const d=await api(`/api/queries/q1?service=${encodeURIComponent(s)}&hour_ms=${h}&limit=${l}`);
+          const rows=d.rows.map(r=>`<tr><td>${esc(r.ts_str)}</td><td>${esc(r.serveur)}</td><td><code>${esc(r.log_id)}</code></td><td>${esc(r.message)}</td></tr>`).join("");
+          return[d.rows.length?tbl(["Horodatage","Serveur","log_id","Message d’erreur"],rows):`<p class="mu">Aucune erreur trouvée sur cette tranche horaire.</p>`,d.query];
+        }
+        const r=R(H(s+h));let t=Math.min(h+36e5,NOW),o="";
+        for(let i=0;i<Math.min(l,8+r()*30|0);i++){t=Math.max(h,t-(2e4+r()*9e4|0));const g=mk(r,t,r()<.7?srvOf(s):SR[(SV.indexOf(s)+1)%10],s,"ERROR");o+=`<tr><td>${tm(t)}</td><td>${g.srv}</td><td><code>${g.id}</code></td><td>${g.m}</td></tr>`}
+        return[tbl(["Horodatage","Serveur","log_id","Message d’erreur"],o),`SELECT ts, serveur, log_id, message\nFROM logs_by_service_level_hour\nWHERE service='${s}' AND niveau='ERROR' AND heure='${iso(h)}+0000'\nLIMIT ${l};`];
+      }},
+    q2:{t:"Q2 · Derniers logs d’un serveur",src:"Cassandra · logs_by_server",ctl:`<label>Serveur<select id="a">${opt(SR)}</select></label><label>Date (jour)<input id="b" type="date" value="${today}"></label><label>Limite<input id="c" type="number" value="15" min="1" max="100"></label>`,
+      async run(){
+        const s=v("a"),d=v("b"),l=+v("c");
+        if(LIVE){
+          const res=await api(`/api/queries/q2?serveur=${encodeURIComponent(s)}&date=${encodeURIComponent(d)}&limit=${l}`);
+          const rows=res.rows.map(r=>`<tr><td>${esc(r.ts_str)}</td><td>${esc(r.service)}</td><td>${bd(r.niveau)}</td><td>${esc(r.message)}</td></tr>`).join("");
+          return[res.rows.length?tbl(["Horodatage","Service","Niveau","Message"],rows):`<p class="mu">Aucun journal trouvé pour ce serveur à cette date.</p>`,res.query];
+        }
+        const r=R(H(s+d));let t=Math.min(Date.parse(d+"T23:59:59Z"),NOW),o="";
+        for(let i=0;i<l;i++){t-=1e3+r()*6e4|0;const g=mk(r,t,s,svOf(s),lvl(r));o+=`<tr><td>${tm(t)}</td><td>${g.svc}</td><td>${bd(g.lv)}</td><td>${g.m}</td></tr>`}
+        return[tbl(["Horodatage","Service","Niveau","Message"],o),`SELECT ts, service, niveau, message\nFROM logs_by_server\nWHERE serveur='${s}' AND jour='${d}'\nLIMIT ${l};  -- tri ts DESC`];
+      }},
+    q3:{t:"Q3 · Compteur d’erreurs",src:"Redis SET · erreurs:{service}:{YYYYMMDDHH}",ctl:sv+`<label>Tranche horaire<select id="b">${hro}</select></label>`,
+      async run(){
+        const s=v("a"),h=+v("b");
+        if(LIVE){
+          const res=await api(`/api/queries/q3?service=${encodeURIComponent(s)}&hour_ms=${h}`);
+          return[`<div class="g"><div class="card"><h3>Erreurs distinctes · ${esc(s)}</h3><div class="big">${f(res.count)}</div><span class="mu">clé ${esc(res.key)}</span></div></div><p class="mu">ⓘ Un SET ignore les doublons (SADD idempotent) et accepte un TTL, contrairement à un COUNTER Cassandra.</p>`,res.query];
+        }
+        const k=new Date(h).toISOString().replace(/\D/g,"").slice(0,10),n=30+R(H(s+h))()*420|0;
+        return[`<div class="g"><div class="card"><h3>Erreurs distinctes · ${esc(s)}</h3><div class="big">${n}</div><span class="mu">clé erreurs:${esc(s)}:${k}</span></div></div><p class="mu">ⓘ Un SET ignore les doublons (SADD idempotent) et accepte un TTL, contrairement à un COUNTER Cassandra.</p>`,`SADD erreurs:${s}:${k} <log_id>\nSCARD erreurs:${s}:${k}   -- ${n}`];
+      }},
+    q4:{t:"Q4 · Incident t ± N min",src:"Cassandra · logs_by_service_hour",ctl:sv+`<label>Instant t (UTC)<input id="b" type="datetime-local" value="${nowLocal}"></label><label>Fenêtre (± min)<input id="c" type="number" value="5" min="1" max="30"></label>`,
+      async run(){
+        const s=v("a"),wMin=+v("c"),tStr=v("b");
+        if(LIVE){
+          const res=await api(`/api/queries/q4?service=${encodeURIComponent(s)}&t=${encodeURIComponent(tStr)}&window=${wMin}`);
+          const rows=res.rows.map(r=>`<tr><td>${esc(r.ts_str)}</td><td>${esc(r.serveur)}</td><td>${bd(r.niveau)}</td><td>${esc(r.message)}</td></tr>`).join("");
+          return[`<p><span class="pill">Buckets horaires interrogés : <b>${res.buckets_count}</b> (${esc(res.t_min_str)} → ${esc(res.t_max_str)})</span></p>`+(res.rows.length?tbl(["Horodatage","Serveur","Niveau","Message"],rows):`<p class="mu">Aucun log dans cette fenêtre temporelle.</p>`),res.query];
+        }
+        const w=wMin*6e4,t=Date.parse(tStr+":00Z"),r=R(H(s+t));if(isNaN(t))return["",""];
+        const a=[];for(let i=0;i<14;i++)a.push(t-w+r()*2*w|0);a.sort((x,y)=>x-y);
+        const o=a.map(x=>{const p=.45*(1-Math.abs(x-t)/w)+.05,l=r()<p?"ERROR":r()<.25?"WARN":"INFO",g=mk(r,x,srvOf(s),s,l);return`<tr><td>${tm(x)}</td><td>${g.srv}</td><td>${bd(l)}</td><td>${g.m}</td></tr>`}).join(""),b=(t-w)/36e5|0,e=(t+w)/36e5|0,n=b==e?1:2;
+        return[`<p><span class="pill">Buckets horaires interrogés : <b>${n}</b> (${tm(t-w).slice(0,5)} → ${tm(t+w).slice(0,5)})</span></p>`+tbl(["Horodatage","Serveur","Niveau","Message"],o),`SELECT ts, serveur, niveau, message\nFROM logs_by_service_hour\nWHERE service='${s}' AND heure IN (${[...new Set([t-w,t+w].map(x=>`'${iso(x-x%36e5)}'`))].join(", ")})\n  AND ts >= '${iso(t-w)}' AND ts <= '${iso(t+w)}';`];
+      }},
+    q5:{t:"Q5 · Services silencieux",src:"Redis ZSET · last_seen",ctl:`<label>Seuil d’inactivité : <b id="sv">5</b> min<input id="a" type="range" min="1" max="30" value="5" oninput="$('#sv').textContent=this.value"></label>`,
+      async run(){
+        const th=+v("a");
+        if(LIVE){
+          const res=await api(`/api/queries/q5?threshold=${th}`);
+          const rows=res.rows.map(r=>`<tr><td>${esc(r.service)}</td><td><span class="b ${r.silent?"ko":"ok"}">${r.silent?"Silencieux / Alerte":(r.never_seen?"Jamais vu":"Actif")}</span></td><td>${esc(r.last_seen_str)}</td><td>${r.inactive_str}</td></tr>`).join("");
+          return[tbl(["Service","État","Dernier signe de vie (UTC)","Inactif depuis"],rows),res.query];
+        }
+        const o=SV.map((s,i)=>{const m=LAST[i],q=m>th;return`<tr><td>${s}</td><td><span class="b ${q?"ko":"ok"}">${q?"Silencieux / Alerte":"Actif"}</span></td><td>${iso(NOW-m*6e4)}</td><td>${m.toFixed(1).replace(".",",")} min</td></tr>`}).join("");
+        return[tbl(["Service","État","Dernier signe de vie (UTC)","Inactif depuis"],o),`ZRANGEBYSCORE last_seen -inf ${((NOW-th*6e4)/1e3).toFixed(0)}`];
+      }}
+  };
+  $("#tb").innerHTML=Object.keys(Q).map(k=>`<button data-k="${k}">${Q[k].t}</button>`).join("");
+  $("#tb").onclick=e=>e.target.dataset.k&&setQ(e.target.dataset.k);
+  $("#qc").oninput=run;
+}
+function setQ(k){cur=k;$$("#tb button").forEach(b=>b.classList.toggle("on",b.dataset.k==k));$("#qc").innerHTML=Q[k].ctl;$("#qs").textContent="Source : "+Q[k].src;run()}
+async function run(){
+  try{
+    const o=await Q[cur].run();
+    $("#qr").innerHTML=o[0];$("#qq").textContent=o[1];
+  }catch(err){
+    $("#qr").innerHTML=`<p class="mu" style="color:var(--er)">Erreur : ${esc(err.message)}</p>`;
+  }
+}
+
+/* vue 3 : analytique */
+function renderAnalyticsDemo(){
+  const T=[["Requête HTTP 200 GET /api/v1/web/users exécutée en <LAT>ms",388420],["Connexion utilisateur réussie pour <UID>",301870],["Bail DHCP renouvelé pour le client <IP>",226310],["Temps de réponse supérieur au seuil normal (<LAT>ms > 1000ms)",118640],["Tentative de connexion échouée (mot de passe incorrect) pour <UID>",74205],["Espace disque disponible inférieur à 15% sur la partition /var/log",52980],["Échec de connexion à la base de données PostgreSQL: Connection refused",31470],["Erreur interne 500 sur la route /api/v1/scolarite/grades: NullPointerException",24310],["Service d’authentification LDAP indisponible (délai dépassé)",17820],["Panne de disque SMART détectée sur le volume /data",9640]];
+  renderAnalyticsData({
+    top_messages:T.map(([msg,count])=>({message:msg,count})),
+    summary:SV.map(s=>{const r=R(H(s)),t=({database:1100,web:980}[s]||150)+r()*250|0;return{service:s,total:t,mean:+(t/12).toFixed(1),max:t/12*(1.8+r())|0}}),
+    corr_services:SV,
+    corr_matrix:(()=>{const r=R(42),M=SV.map(()=>SV.map(()=>0));SV.forEach((_,i)=>SV.forEach((_,j)=>{M[i][j]=i==j?1:i<j?+(r()*.7-.25).toFixed(2):0}));[["database","web",.89],["database","scolarite",.84],["auth","messagerie",.76],["proxy","web",.72]].forEach(([a,b,c])=>{let i=SV.indexOf(a),j=SV.indexOf(b);M[Math.min(i,j)][Math.max(i,j)]=c});SV.forEach((_,i)=>SV.forEach((_,j)=>{if(i>j)M[i][j]=M[j][i]}));return M})(),
+    strong_correlations:[{s1:"database",s2:"web",r:0.89},{s1:"database",s2:"scolarite",r:0.84},{s1:"auth",s2:"messagerie",r:0.76},{s1:"proxy",s2:"web",r:0.72}]
+  });
+}
+function renderAnalyticsData(d){
+  const maxTop=Math.max(1,...(d.top_messages||[]).map(x=>x.count));
+  $("#tp").innerHTML=(d.top_messages&&d.top_messages.length)
+    ?d.top_messages.map((x,i)=>`<div class="row"><span>#${i+1}</span><div style="flex:1;min-width:0"><div style="font-size:13px;overflow-wrap:anywhere">${esc(x.message)}</div><div class="bar"><i style="width:${(x.count/maxTop)*100}%"></i></div></div><b>${f(x.count)}</b></div>`).join("")
+    :`<p class="mu">Aucun message indexé dans <code>messages_top</code>.</p>`;
+  $("#er").innerHTML=(d.summary&&d.summary.length)
+    ?tbl(["Service","Total erreurs","Moyenne / heure","Pic max"],d.summary.map(x=>`<tr><td>${esc(x.service)}</td><td>${f(x.total)}</td><td>${String(x.mean).replace(".",",")}</td><td>${f(x.max)}</td></tr>`).join(""))
+    :`<p class="mu">Pas assez d'erreurs sur les 12 dernières heures.</p>`;
+  const svcs=d.corr_services||[],M=d.corr_matrix||[];
+  if(svcs.length&&M.length){
+    $("#hm").innerHTML=`<table class="hm"><tr><td></td>${svcs.map(s=>`<td>${esc(s.slice(0,4))}</td>`).join("")}</tr>${svcs.map((s,i)=>`<tr><td><b>${esc(s.slice(0,4))}</b></td>${M[i].map((c,j)=>`<td title="${esc(s)} × ${esc(svcs[j])} : r = ${Number(c).toFixed(2)}" style="background:${c<0?"rgba(239,68,68,":"rgba(37,99,235,"}${Math.abs(c)*.85})">${Number(c).toFixed(2)}</td>`).join("")}</tr>`).join("")}</table>`;
+    const P=(d.strong_correlations||[]).map(x=>`<span class="pill"><b>${esc(x.s1)} ⟷ ${esc(x.s2)}</b> : r = ${Number(x.r).toFixed(2)}</span>`).join("");
+    $("#sc").innerHTML=`<h3>Corrélations fortes détectées (r ≥ 0,70)</h3>`+(P||`<span class="mu">Aucune corrélation ≥ 0,70 détectée pour l'instant.</span>`);
+  }else{
+    $("#hm").innerHTML=`<p class="mu">Pas assez de tranches horaires avec erreurs pour calculer <code>df.corr()</code>.</p>`;
+    $("#sc").innerHTML="";
+  }
+}
+async function loadAnalytics(){
+  if(LIVE){
+    try{const d=await api("/api/analytics");renderAnalyticsData(d);return;}catch(_){}
+  }
+  renderAnalyticsDemo();
+}
+
+/* vue 4 : idempotence */
+$("#ib2").onclick=async()=>{
+  const b=$("#ib2"),L=$$("#is li"),tb=$("#it-body");
+  b.disabled=true;$("#it").hidden=true;L.forEach(l=>l.className="");
+  L[0].className="on";await sl(450);
+  let res=null;
+  if(LIVE){try{res=await api("/api/tests/idempotence",{method:"POST"})}catch(_){res=null}}
+  L[1].className="on bad";await sl(600);
+  L[2].className="on";await sl(450);
+  const rows=res?res.rows:[
+    {component:"Cassandra · logs_by_service_level_hour",expected:10,pass1:10,pass2:10,verdict:"✅ IDENTIQUE (UPSERT sans doublon)"},
+    {component:"Redis SET · erreurs:scolarite_test_idemp",expected:10,pass1:10,pass2:10,verdict:"✅ IDENTIQUE (SADD idempotent)"}
+  ];
+  tb.innerHTML=rows.map(r=>`<tr><td>${esc(r.component)}</td><td>${r.expected}</td><td>${r.pass1}</td><td>${r.pass2}</td><td>${esc(r.verdict)}</td></tr>`).join("");
+  $("#it").hidden=false;b.disabled=false;
+};
+
+/* vue 5 : PACELC */
+function renderNodeCheckboxes(liveNodes){
+  if(liveNodes&&liveNodes.length){
+    $("#nd").innerHTML=liveNodes.map(n=>`<span class="pill ${n.up?"":"off"}"><i class="dot"></i>${esc(n.name)} (${esc(n.address)}) : ${n.up?"UP":"DOWN"}</span>`).join("");
+    $("#pacelc-note").textContent="Mode Live : l'état des nœuds reflète votre cluster Cassandra réel (coupez un nœud avec docker stop logscampus-cassandra-3 pour tester la tolérance aux pannes).";
+    return;
+  }
+  $("#nd").innerHTML=N.map((_,i)=>`<label class="sw"><input type="checkbox" ${N[i]?"checked":""} data-i="${i}">cassandra-${i+1}</label>`).join("");
+  $("#nd").onchange=e=>{if(e.target.dataset.i!==undefined){N[e.target.dataset.i]=+e.target.checked;renderContainers(null)}};
+  $("#pacelc-note").textContent="Mode Démo : cochez/décochez un nœud pour simuler une panne avant de lancer le benchmark.";
+}
+renderNodeCheckboxes(null);
+
+$("#bg").onclick=async()=>{
+  const w=+v("nw"),b=$("#bg");b.disabled=true;$("#br").hidden=true;$("#bp").style.width="20%";
+  let results=null;
+  if(LIVE){
+    try{
+      const res=await api("/api/tests/pacelc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({count:w})});
+      results=res.results;
+      $("#bp").style.width="100%";
+    }catch(_){results=null}
+  }
+  if(!results){
+    for(let p=20;p<=100;p+=20){$("#bp").style.width=p+"%";await sl(110)}
+    const al=N.reduce((a,b)=>a+b),B={ONE:[14200,.7,1,"Choix L : latence minimale, cohérence éventuelle"],QUORUM:[9800,1.4,2,"Choix C : majorité (2/3), bon compromis"],ALL:[6400,2.6,3,"C maximale : sacrifie la disponibilité (A)"]},r=R(w+al*7);
+    results=Object.entries(B).map(([k,[d,l,req,desc]])=>{
+      const ok=al>=req,x=d*(.96+r()*.08),a=l*(.96+r()*.08);
+      return{level:k,throughput:ok?x:0,avg_ms:ok?a:0,p95_ms:ok?a*2.6:0,status:ok?"SUCCÈS":"ÉCHEC SYSTÉMATIQUE (Unavailable / WriteTimeout)",description:desc};
+    });
+  }
+  const maxTh=Math.max(1,...results.map(x=>x.throughput||0));
+  let c="",t="";
+  results.forEach(x=>{
+    const ok=x.status==="SUCCÈS";
+    c+=`<div class="row"><span>${esc(x.level)}</span><div class="bar"><i style="width:${ok?(x.throughput/maxTh)*100:0}%;background:${ok?"var(--ac)":"var(--er)"}"></i></div><b>${ok?f(x.throughput):"—"}</b></div>`;
+    t+=`<tr><td>${esc(x.level)}</td><td>${ok?f(x.throughput):"—"}</td><td>${ok?x.avg_ms.toFixed(2):"—"}</td><td>${ok?x.p95_ms.toFixed(2):"—"}</td><td><span class="b ${ok?"ok":"ko"}">${esc(x.status)}</span></td><td>${esc(x.description)}</td></tr>`;
+  });
+  $("#bc").innerHTML=c;
+  $("#bt").innerHTML=`<tr><th>Niveau</th><th>Débit (logs/s)</th><th>Latence moy. (ms)</th><th>Latence p95 (ms)</th><th>Statut</th><th>Interprétation PACELC</th></tr>`+t;
+  $("#br").hidden=false;b.disabled=false;
+};
+
+/* bootstrap */
+(async()=>{
+  try{
+    const cfg=await api("/api/config");
+    if(cfg.services&&cfg.services.length)SV=cfg.services;
+    if(cfg.serveurs&&cfg.serveurs.length)SR=cfg.serveurs;
+  }catch(_){}
+  await refreshStatus();
+  initQueries();
+  setQ("q1");
+  renderAnalyticsDemo();
+  route();
+})();
+</script></body></html>

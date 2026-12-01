@@ -8,6 +8,19 @@ from datetime import datetime, timezone
 import hashlib
 
 # ==============================================================================
+# COMPATIBILITÉ PYTHON 3.12 — asyncore supprimé dans Python 3.12+
+# Le driver cassandra-driver doit utiliser le reactor asyncio.
+# Ce bloc DOIT s'exécuter avant tout autre import de cassandra.cluster.
+# En plaçant ceci dans config.py (importé en premier par tous les modules),
+# on garantit que le reactor est enregistré avant l'initialisation du driver.
+# ==============================================================================
+try:
+    import cassandra.io.asyncioreactor as _cassandra_asyncio_reactor  # noqa: F401
+    _CASSANDRA_ASYNCIO_OK = True
+except Exception:
+    _CASSANDRA_ASYNCIO_OK = False
+
+# ==============================================================================
 # 1. PARAMÈTRES RÉSEAU ET CONNEXION
 # ==============================================================================
 
@@ -108,6 +121,13 @@ def get_hour_bucket(dt: datetime) -> datetime:
 def get_day_bucket(dt: datetime) -> datetime:
     """Tronque la date au jour pile (ex: 2026-11-28 00:00:00)."""
     return dt.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def get_half_hour_bucket_key(dt: datetime) -> str:
+    """Retourne une clé de tranche de 30 minutes UTC (ex: '202611301400' ou '202611301430')."""
+    dt_utc = dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    minute_bucket = 30 if dt_utc.minute >= 30 else 0
+    return dt_utc.replace(minute=minute_bucket, second=0, microsecond=0).strftime("%Y%m%d%H%M")
 
 
 def generate_natural_log_id(serveur: str, ts: datetime, seq: int) -> str:

@@ -4,12 +4,12 @@
 -- =============================================================================
 
 -- 1. CRÉATION DU KEYSPACE
--- Pour un cluster 3 nœuds en production/test : replication_factor = 3
--- Pour un seul nœud local de dev : remplacez 3 par 1
+-- replication_factor = 1 pour développement local (1 nœud Cassandra)
+-- Passez à 3 pour un vrai cluster 3 nœuds (docker compose --profile cluster up -d)
 CREATE KEYSPACE IF NOT EXISTS logscampus
 WITH replication = {
     'class': 'SimpleStrategy',
-    'replication_factor': 3
+    'replication_factor': 1
 };
 
 USE logscampus;

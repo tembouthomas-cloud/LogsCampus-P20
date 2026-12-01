@@ -30,6 +30,9 @@ LogsCampus/
 ├── test_idempotence.py             # Test formel prouvant le non-dédoublement après crash
 ├── benchmark_pacelc.py             # Banc d'essai automatique débit/latence et analyse PACELC
 ├── analytics.py                    # Analyses de données avancées (Pandas, corrélation pannes)
+├── api_server.py                   # Serveur Web & API REST connecté à la maquette de supervision
+├── web/
+│   └── index.html                  # Interface Web interactive (5 vues : Pipeline, Q1-Q5, Analytique, Idempotence, PACELC)
 ├── requirements.txt                # Dépendances Python (cassandra-driver, redis, pandas, tabulate)
 ├── README.md                       # Guide de prise en main
 └── docs/
@@ -69,6 +72,12 @@ Dans un second terminal :
 # Générer 20 000 logs de démonstration :
 python generator.py --count 20000 --batch 1000
 ```
+
+### 5. Lancer l'Interface Web de Supervision (Maquette connectée)
+```bash
+python api_server.py --port 8000
+```
+Ouvrez ensuite [http://127.0.0.1:8000](http://127.0.0.1:8000) dans votre navigateur. Si Cassandra ou Redis sont arrêtés, l'interface bascule automatiquement en **Mode Démo** ; dès que les conteneurs sont actifs, elle passe en **Mode Live**.
 
 ---
 

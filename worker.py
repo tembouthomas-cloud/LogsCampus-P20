@@ -17,10 +17,7 @@ from datetime import datetime, timezone
 from typing import List, Dict, Any
 
 import redis
-from cassandra.cluster import Cluster
-from cassandra.concurrent import execute_concurrent_with_args
-from cassandra.policies import DCAwareRoundRobinPolicy
-
+# config en premier → enregistre le reactor asyncio avant cassandra.cluster
 from config import (
     CASSANDRA_HOSTS,
     CASSANDRA_PORT,
@@ -30,7 +27,12 @@ from config import (
     REDIS_DB,
     REDIS_STREAM_KEY,
     REDIS_CONSUMER_GROUP,
+    get_half_hour_bucket_key,
 )
+from cassandra.cluster import Cluster
+from cassandra.concurrent import execute_concurrent_with_args
+from cassandra.io.asyncioreactor import AsyncioConnection
+from cassandra.policies import DCAwareRoundRobinPolicy
 
 
 def normalize_message_for_top(msg: str) -> str:
@@ -58,10 +60,11 @@ class LogsCampusWorker:
             decode_responses=True,
         )
 
-        # 2. Connexion Cassandra
+        # 2. Connexion Cassandra (AsyncioConnection requis sur Python 3.12 — asyncore supprimé)
         self.cluster = Cluster(
             contact_points=CASSANDRA_HOSTS,
             port=CASSANDRA_PORT,
+            connection_class=AsyncioConnection,
             load_balancing_policy=DCAwareRoundRobinPolicy(local_dc="datacenter1"),
         )
         self.session = self.cluster.connect(CASSANDRA_KEYSPACE)
@@ -141,8 +144,8 @@ class LogsCampusWorker:
 
             # Mise à jour des index Redis
             ts_epoch = ts.timestamp()
-            # Q5 : Dernier signe de vie par service
-            redis_pipe.zadd("last_seen", {service: ts_epoch})
+            # Q5 : Dernier signe de vie par service (gt=True garde toujours l'horodatage le plus récent)
+            redis_pipe.zadd("last_seen", {service: ts_epoch}, gt=True)
 
             # Q3 : Comptage idempotent des erreurs par service et heure via SET (SADD)
             if niveau == "ERROR":
@@ -152,6 +155,12 @@ class LogsCampusWorker:
             # Classement des messages fréquents (Top messages)
             norm_msg = normalize_message_for_top(message)
             redis_pipe.zincrby("messages_top", 1, norm_msg)
+
+            # Télémétrie temps réel pour le tableau de bord (volume par niveau & tranches 30 min)
+            redis_pipe.hincrby("stats:level_counts", niveau, 1)
+            bucket_30m_key = f"stats:bucket_30m:{get_half_hour_bucket_key(ts)}"
+            redis_pipe.hincrby(bucket_30m_key, niveau, 1)
+            redis_pipe.expire(bucket_30m_key, 86400)
 
         # Exécution des écritures asynchrones Cassandra (parallélisme optimisé)
         execute_concurrent_with_args(self.session, self.stmt_q1, q1_args, concurrency=50)
@@ -205,6 +214,7 @@ class LogsCampusWorker:
                         total_processed += count
                         elapsed = time.time() - start_time
                         rate = total_processed / elapsed if elapsed > 0 else 0
+                        self.redis_client.set("stats:last_rate", f"{rate:.1f}")
                         print(
                             f"\r[{self.worker_id}] Traité : {total_processed:,} logs "
                             f"| Débit : {rate:,.0f} logs/s",
@@ -220,6 +230,39 @@ class LogsCampusWorker:
                 time.sleep(1)
 
         self.cluster.shutdown()
+
+    def close(self):
+        self.cluster.shutdown()
+
+    def drain_once(self, max_batches: int = 50) -> Dict[str, Any]:
+        """
+        Consomme les messages actuellement en attente dans Redis Streams jusqu'à épuisement
+        (ou max_batches atteint). Utilisé par l'API web lorsque l'utilisateur injecte des logs
+        sans worker externe démarré.
+        """
+        total = 0
+        t0 = time.time()
+        for _ in range(max_batches):
+            response = self.redis_client.xreadgroup(
+                groupname=REDIS_CONSUMER_GROUP,
+                consumername=self.worker_id,
+                streams={REDIS_STREAM_KEY: ">"},
+                count=self.batch_size,
+                block=100,
+            )
+            if not response:
+                break
+            batch_count = 0
+            for _, messages in response:
+                batch_count += self.process_batch(messages)
+            total += batch_count
+            if batch_count < self.batch_size:
+                break
+        elapsed = time.time() - t0
+        rate = total / elapsed if elapsed > 0 else 0.0
+        if total > 0:
+            self.redis_client.set("stats:last_rate", f"{rate:.1f}")
+        return {"processed": total, "elapsed_s": round(elapsed, 3), "rate": round(rate, 1)}
 
 
 if __name__ == "__main__":
